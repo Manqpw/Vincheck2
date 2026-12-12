@@ -2224,10 +2224,22 @@ final class AutomationViewModel {
         }
     }
 
+    /// Cards currently being re-run from Dead Cards, kept on that list until the result lands.
+    var deadRetestIDs: Set<String> = []
+
+    func noteDeadRetest(_ card: TestCard) {
+        deadRetestIDs.insert(card.id)
+    }
+
     /// Live cards that failed and have not passed since. Newest test first.
+    /// A re-run stays here while it is still testing, so the row does not jump away mid-check.
     var deadCards: [TestCard] {
         cards
-            .filter { $0.status == .dead }
+            .filter { card in
+                if card.status == .dead { return true }
+                guard card.status == .testing else { return false }
+                return card.busyRestoreStatus == .dead || deadRetestIDs.contains(card.id)
+            }
             .sorted { $0.lastActivityAt > $1.lastActivityAt }
     }
 
