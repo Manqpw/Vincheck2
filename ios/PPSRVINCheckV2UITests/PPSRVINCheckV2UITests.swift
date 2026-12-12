@@ -116,7 +116,7 @@ final class PPSRVINCheckV2UITests: XCTestCase {
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 10), "The tab bar never appeared")
 
-        for label in ["Dashboard", "Cards", "Working", "Sessions", "Activity", "Settings"] {
+        for label in ["Dashboard", "Untested", "Working", "Sessions", "Activity", "Settings"] {
             let tab = tabBar.buttons[label]
             XCTAssertTrue(tab.exists, "The \(label) tab is missing")
             tab.tap()
@@ -132,7 +132,7 @@ final class PPSRVINCheckV2UITests: XCTestCase {
         let app = launchApp(seedCards: true)
         _ = try unlockPastGatekeeperIfNeeded(app)
 
-        app.tabBars.firstMatch.buttons["Cards"].tap()
+        app.tabBars.firstMatch.buttons["Untested"].tap()
 
         let select = app.buttons["Select"]
         guard select.waitForExistence(timeout: 5) else {

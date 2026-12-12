@@ -120,7 +120,7 @@ struct CardDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It moves to Removed and can be restored. Test history stays with it. Export first if you want a portable copy of the line.")
+            Text("It moves to Dead Cards. A passing re-run returns it to Working Cards. Export first if you want a portable copy of the line.")
         }
     }
 

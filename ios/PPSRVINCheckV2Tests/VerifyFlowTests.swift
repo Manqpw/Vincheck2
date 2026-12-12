@@ -74,7 +74,7 @@ struct VerifyFlowTests {
         #expect(card.tokenisation?.outcome == .tokenised)
     }
 
-    @Test func standaloneTokeniseStillPromotesWorking() {
+    @Test func standaloneTokeniseDoesNotPromoteWorking() {
         let card = failedCard("4000000000000002")
         let record = TokenisationRecord.make(
             cardID: card.id,
@@ -89,7 +89,7 @@ struct VerifyFlowTests {
 
         card.applyTokenisation(record)
 
-        #expect(card.status == .working)
+        #expect(card.status == .dead, "tokenise never adds a card to Working Cards")
     }
 
     @Test func settlingACardThatWasNeverWaitingDoesNothing() {

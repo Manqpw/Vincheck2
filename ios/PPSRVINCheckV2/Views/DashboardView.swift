@@ -694,7 +694,7 @@ struct DashboardView: View {
                 Button {
                     vm.openDeadCardsList()
                 } label: {
-                    Text("\(vm.deadCards.count)")
+                    Text("\(vm.consolidatedDeadCards.count)")
                         .font(.system(.caption, design: .monospaced, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -703,24 +703,18 @@ struct DashboardView: View {
                         .foregroundStyle(ConsoleTheme.danger)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Open dead cards in Cards tab")
+                .accessibilityLabel("Open Dead Cards from Untested Cards")
 
-                Button {
-                    vm.purgeDeadCards()
-                } label: {
-                    Text("Purge All")
-                        .font(.caption.bold())
-                        .foregroundStyle(ConsoleTheme.danger)
-                }
-                .sensoryFeedback(.warning, trigger: vm.deadCards.count)
+                EmptyView()
             }
 
-            ForEach(vm.deadCards.prefix(Self.sectionPreviewLimit)) { card in
-                NavigationLink(value: CardRoute(card.id)) {
-                    CardRow(vm: vm, card: card, accentColor: .red)
-                }
-                .buttonStyle(.plain)
+            Button {
+                vm.openDeadCardsList()
+            } label: {
+                Text("Open Dead Cards")
+                    .font(.subheadline.weight(.semibold))
             }
+            .buttonStyle(.plain)
 
             if vm.deadCards.count > Self.sectionPreviewLimit {
                 Text("+ \(vm.deadCards.count - Self.sectionPreviewLimit) more")

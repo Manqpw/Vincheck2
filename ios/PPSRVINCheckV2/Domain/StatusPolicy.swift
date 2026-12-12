@@ -2,10 +2,10 @@ import Foundation
 
 /// Who may write `CardStatus`, and how BoatFacts interacts with Verify.
 ///
-/// Paid registers — PPSR and BoatFacts — own the verdict. A successful
-/// Tokenise store or ordinary PayWay paid charge also promotes to Working
-/// (bank acceptance). PayWay Verify settle remains the dedicated path when
-/// `needsPayWayVerify` is set.
+/// Paid registers — PPSR and BoatFacts — own the verdict. An ordinary PayWay
+/// paid charge also promotes to Working (bank acceptance). Tokenise never
+/// adds a card to Working Cards. PayWay Verify settle remains the dedicated
+/// path when `needsPayWayVerify` is set.
 ///
 /// Permanent never-see-again exclusion is gated by `DeathCertaintyPolicy`
 /// (≥3 of PPSR / PayWay / BoatFacts / Tokenise), not by a single register fail.

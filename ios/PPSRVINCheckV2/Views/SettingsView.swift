@@ -54,7 +54,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .searchable(text: $searchText, prompt: "Search settings")
         .sheet(isPresented: $showRemovedCards) {
-            RemovedCardsView(vm: vm)
+            DeadCardsView(vm: vm)
         }
         .confirmationDialog(
             "Remove \(vm.duplicateCardCount) duplicate card\(vm.duplicateCardCount == 1 ? "" : "s")?",

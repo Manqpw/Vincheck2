@@ -146,7 +146,7 @@ struct OneTapListView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { card in
-            Text("\(card.brand.rawValue) \(card.displayNumber) moves to Removed and can be restored. Test history stays with it.")
+            Text("\(card.brand.rawValue) \(card.displayNumber) moves to Dead Cards. A passing re-run returns it to Working Cards.")
         }
         .sensoryFeedback(.success, trigger: model.copyCount)
         .sensoryFeedback(.selection, trigger: model.filter)

@@ -543,6 +543,35 @@ final class TestCard: Identifiable {
     /// Distinct from `lastTestedAt`, which moves every time a card is requeued. A
     /// list of recent *results* ordered by `lastTestedAt` would be led by cards
     /// that have produced no result at all.
+    /// True when this card has ever passed PPSR, BoatFacts, or PayWay.
+    ///
+    /// Tokenise is excluded: a stored card is bank acceptance, but it is not a
+    /// pass that belongs on the Working Cards list.
+    var hasPassedNonTokeniseTest: Bool {
+        successCount > 0 || boatFactsSuccessCount > 0 || payWaySuccessCount > 0
+    }
+
+    /// When this card last passed PPSR, BoatFacts, or PayWay.
+    ///
+    /// Tokenise successes are left out so a later store cannot jump the card
+    /// to the top of Working Cards. Nil when the card has never passed one of
+    /// those three.
+    var lastPassAt: Date? {
+        let ppsrAt = testResults.first(where: { $0.success })?.timestamp
+        let boatAt = boatFactsHistory.first(where: { !$0.isProving && $0.isPaid })?.at
+        let payAt = paymentHistory.first(where: { !$0.isProving && $0.isPaid })?.at
+        return [ppsrAt, boatAt, payAt].compactMap { $0 }.max()
+    }
+
+    /// When this card last ran any test, including a fail.
+    var lastActivityAt: Date {
+        let ppsrAt = lastTestedAt
+        let boatAt = boatFactsHistory.first?.at
+        let payAt = paymentHistory.first?.at
+        let tokenAt = tokenisation?.timestamp
+        return [ppsrAt, boatAt, payAt, tokenAt].compactMap { $0 }.max() ?? addedAt
+    }
+
     var lastConclusiveAt: Date? {
         let ppsrAt = testResults.first(where: \.isConclusive)?.timestamp
         let boatAt = boatFactsHistory.first(where: { !$0.isProving && ($0.outcome == .paid || $0.outcome == .declined) })?.at
@@ -923,22 +952,18 @@ final class TestCard: Identifiable {
 
     /// Records a tokenisation outcome on the card.
     ///
-    /// A successful store is bank acceptance. Standalone Tokenise runs promote
-    /// to Working / Passed. Double-check revive paths pass `promotesWorking:
-    /// false` so a contradicted register fail stays Dead and moves to Needs
-    /// PayWay Verify instead of leaping into Working. A decline is a vote toward
-    /// certain-dead (3/4 systems).
+    /// A successful store is bank acceptance, but tokenise never adds a card
+    /// to Working Cards. `promotesWorking` is kept so callers stay source
+    /// compatible; the Working list ignores tokenise either way. A decline is
+    /// a vote toward certain-dead (3/4 systems).
     func applyTokenisation(_ record: TokenisationRecord, promotesWorking: Bool = true) {
         tokenisation = record
         if record.outcome == .declined {
             sealAsCertainDeadIfReady(note: record.errorMessage ?? "Tokenise declined")
             return
         }
-        guard record.outcome == .tokenised, promotesWorking else { return }
-        status = .working
-        retestMark = nil
-        needsPayWayVerify = false
-        failSettlement = nil
+        guard record.outcome == .tokenised else { return }
+        _ = promotesWorking
         rememberForever(
             .passed,
             source: .tokenisation,

@@ -37,7 +37,7 @@ struct RootShortcuts: View {
             command("One-Tap List", "l", .command) { vm.openOneTapList() }
 
             command("Dashboard", "1", .command) { selectedTab = .dashboard }
-            command("Cards", "2", .command) { selectedTab = .savedCards }
+            command("Untested", "2", .command) { selectedTab = .savedCards }
             command("Working", "3", .command) { selectedTab = .workingCards }
             command("Sessions", "4", .command) { selectedTab = .sessions }
             command("Settings", "5", .command) { selectedTab = .settings }

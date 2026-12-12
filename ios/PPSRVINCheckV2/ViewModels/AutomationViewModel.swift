@@ -440,12 +440,14 @@ final class AutomationViewModel {
     /// A card status the list should open narrowed to — eg from a run result's
     /// failures review. Adopted and cleared the same way as `pendingCardFilter`.
     var pendingStatusFilter: CardStatus?
+    /// When true, Untested Cards opens the Dead Cards list.
+    var pendingDeadCardsList: Bool = false
 
     /// After a PayWay handoff, the tab to open. Cleared by the root as it switches.
     var pendingTab: AppTab?
     /// The card to scroll into view on Working Cards after a PayWay proof.
     var pendingFocusCardID: String?
-    /// Working tab segment to open (Cards vs Verify). Adopted once by WorkingCardsView.
+    /// Working tab request. Verify opens as a sheet; the Working list itself stays one list.
     var pendingWorkingSegment: WorkingSegment?
 
     /// Returns to Working Cards after a PayWay proof pause.
@@ -460,9 +462,9 @@ final class AutomationViewModel {
         pendingTab = .workingCards
     }
 
-    /// Opens the Cards tab narrowed to Dead — used by the Dashboard dead preview.
+    /// Opens Untested Cards and the single Dead Cards list.
     func openDeadCardsList() {
-        pendingStatusFilter = .dead
+        pendingDeadCardsList = true
         pendingTab = .savedCards
     }
 
@@ -1978,10 +1980,14 @@ final class AutomationViewModel {
         }
     }
 
-    /// Settled Working library — excludes Needs PayWay Verify members even if
-    /// status was briefly Working (export / Notch / One-Tap must not ship them).
+    /// The single Working Cards list: every card that has passed PPSR,
+    /// BoatFacts, or PayWay, newest pass first. Tokenise never adds a card here.
     var workingCards: [TestCard] {
-        cards.filter { $0.status == .working && !$0.needsPayWayVerify }
+        cards
+            .filter { $0.status == .working && !$0.needsPayWayVerify && $0.hasPassedNonTokeniseTest }
+            .sorted {
+                ($0.lastPassAt ?? .distantPast) > ($1.lastPassAt ?? .distantPast)
+            }
     }
 
     /// True while any money- or register-owning work is in flight, including
@@ -2090,9 +2096,7 @@ final class AutomationViewModel {
     /// that passed and "the first two entries" is a different question with the same
     /// answer only while the book happens to be full of passes.
     private var cardBookNotes: [NotchCardNote] {
-        let passed = workingCards.sorted {
-            ($0.lastConclusiveAt ?? .distantPast) > ($1.lastConclusiveAt ?? .distantPast)
-        }
+        let passed = workingCards
         let waiting = untestedCards.sorted { $0.addedAt > $1.addedAt }
         return (passed + waiting)
             .prefix(NotchCardBook.capacity)
@@ -2220,8 +2224,25 @@ final class AutomationViewModel {
         }
     }
 
+    /// Live cards that failed and have not passed since. Newest test first.
     var deadCards: [TestCard] {
-        cards.filter { $0.status == .dead && !$0.needsPayWayVerify }
+        cards
+            .filter { $0.status == .dead }
+            .sorted { $0.lastActivityAt > $1.lastActivityAt }
+    }
+
+    /// The one Dead Cards list: live dead cards plus cards that left the
+    /// library, newest test first. Removed entries are included so purge and
+    /// delete do not create a second excluded list.
+    var consolidatedDeadCards: [DeadCardEntry] {
+        let live = deadCards.map { DeadCardEntry(card: $0, removed: nil, testedAt: $0.lastActivityAt) }
+        let liveNumbers = Set(cards.map { CardDigits.plain($0.number) })
+        let removed = removedCards.compactMap { entry -> DeadCardEntry? in
+            let digits = CardDigits.plain(entry.card.number)
+            guard !liveNumbers.contains(digits) else { return nil }
+            return DeadCardEntry(card: entry.card, removed: entry, testedAt: entry.card.lastActivityAt)
+        }
+        return (live + removed).sorted { $0.testedAt > $1.testedAt }
     }
 
     /// Every number that has ever failed a check, for the import screens.
@@ -3253,6 +3274,24 @@ final class AutomationViewModel {
         // Emptying the library on purpose is allowed; emptying it by accident is
         // what the storage guard exists to refuse.
         persistCards(allowingEmptyLibrary: true)
+    }
+
+    /// Puts a removed card back so a Dead Cards re-run can reach it.
+    ///
+    /// Status stays as it was, so a pass can move the card onto Working Cards
+    /// and a fail leaves it on Dead Cards.
+    @discardableResult
+    func restoreRemovedCardForRetest(_ entry: RemovedCard) -> TestCard? {
+        if let existing = cards.first(where: { CardDigits.sameNumber($0.number, entry.card.number) }) {
+            removedCards.removeAll { $0.id == entry.id }
+            persistence.saveRemovedCards(removedCards)
+            return existing
+        }
+        cards.insert(entry.card, at: 0)
+        removedCards.removeAll { $0.id == entry.id }
+        persistence.saveRemovedCards(removedCards)
+        persistCards()
+        return entry.card
     }
 
     /// Puts a removed card back in the library, untested.

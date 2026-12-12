@@ -37,6 +37,7 @@ struct WorkingCardsView: View {
     /// Which of the two segments this tab is showing: the merged card list, or
     /// the Needs PayWay Verify list.
     @State private var segment: WorkingSegment
+    @State private var showVerifySheet = false
 
     /// The card opened from the merged list's chevron. A sheet rather than a
     /// push, for the same reason the one-tap list opens its cards in one: this
@@ -58,42 +59,38 @@ struct WorkingCardsView: View {
         // Filtered once per pass and handed down, rather than recomputed by every
         // reader in the same body evaluation.
         let filtered = filter.apply(to: vm.workingCards)
-        let mergedVisible = vm.oneTapList.lines(from: filtered)
+        let mergedVisible = filtered.map(CardLine.init(card:))
 
         VStack(spacing: 0) {
-            if vm.workingCards.isEmpty && vm.needsPayWayVerifyCards.isEmpty {
+            if vm.workingCards.isEmpty {
                 ContentUnavailableView(
                     "No Working Cards",
                     systemImage: "checkmark.shield",
-                    description: Text("Cards that pass PPSR or BoatFacts checks will appear here.")
+                    description: Text("Cards that pass PPSR, BoatFacts, or PayWay appear here, newest pass first.")
                 )
             } else {
                 compactHeaderBar
-                if segment == .verify {
-                    NeedsPayWayVerifyView(vm: vm)
-                } else {
-                    if vm.isWayRun || vm.isBoatFactsRun {
-                        RunModeBar(vm: vm, isCompact: true, showsModePicker: false)
-                    }
-                    CardFilterBar(
-                        filter: $filter,
-                        cards: vm.workingCards,
-                        visibleCount: mergedVisible.count,
-                        exportCount: vm.workingCards.count,
-                        isExportOpen: showExportMenu,
-                        onExport: {
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                                showExportMenu.toggle()
-                            }
-                        }
-                    )
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.frame(in: .named(Self.rootSpace)).maxY
-                    } action: { bottom in
-                        exportBarBottom = bottom
-                    }
-                    mergedList(visible: mergedVisible)
+                if vm.isWayRun || vm.isBoatFactsRun {
+                    RunModeBar(vm: vm, isCompact: true, showsModePicker: false)
                 }
+                CardFilterBar(
+                    filter: $filter,
+                    cards: vm.workingCards,
+                    visibleCount: mergedVisible.count,
+                    exportCount: vm.workingCards.count,
+                    isExportOpen: showExportMenu,
+                    onExport: {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                            showExportMenu.toggle()
+                        }
+                    }
+                )
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.frame(in: .named(Self.rootSpace)).maxY
+                } action: { bottom in
+                    exportBarBottom = bottom
+                }
+                mergedList(visible: mergedVisible)
             }
         }
         .coordinateSpace(.named(Self.rootSpace))
@@ -105,7 +102,18 @@ struct WorkingCardsView: View {
         }
         // Lets the iPad split view step through exactly what is on screen — after
         // the filter and the search, in the order they left the rows in.
-        .publishesCardOrder(segment == .verify ? vm.needsPayWayVerifyCards.map(\.id) : mergedVisible.map(\.id))
+        .publishesCardOrder(mergedVisible.map(\.id))
+        .sheet(isPresented: $showVerifySheet) {
+            NavigationStack {
+                NeedsPayWayVerifyView(vm: vm)
+                    .navigationTitle("Needs PayWay Verify")
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { showVerifySheet = false }
+                        }
+                    }
+            }
+        }
         .background(Color(.systemGroupedBackground))
         .onChange(of: vm.pendingFocusCardID) { _, id in
             guard id != nil, segment == .verify else { return }
@@ -160,7 +168,7 @@ struct WorkingCardsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Removed cards are recoverable from Settings → Removed Cards. Test history stays with each card.")
+            Text("Cards that leave this list stay in Dead Cards, where a passing re-run returns them here.")
         }
         // A working card is one that passed — deleting it throws away a paid
         // result and a line the user can copy, so it always asks first.
@@ -177,7 +185,7 @@ struct WorkingCardsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { card in
-            Text("\(card.brand.rawValue) \(card.displayNumber) moves to Removed and can be restored. Test history stays with it.")
+            Text("\(card.brand.rawValue) \(card.displayNumber) moves to Dead Cards. A passing re-run returns it to Working Cards.")
         }
         .fileExporter(
             isPresented: $showTxtExporter,
@@ -221,22 +229,7 @@ struct WorkingCardsView: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         // Only the merged card list carries selection and sort order.
-        if !vm.workingCards.isEmpty, segment == .cards {
-            ToolbarItem(placement: .topBarLeading) {
-                Menu {
-                    Picker("Sort", selection: Binding(
-                        get: { vm.oneTapList.sort },
-                        set: { vm.oneTapList.sort = $0 }
-                    )) {
-                        ForEach(OneTapSort.allCases) { sort in
-                            Label(sort.label, systemImage: sort.icon).tag(sort)
-                        }
-                    }
-                } label: {
-                    Label(vm.oneTapList.sort.label, systemImage: "arrow.up.arrow.down")
-                        .font(.caption.weight(.semibold))
-                }
-            }
+        if !vm.workingCards.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(editMode.isEditing ? "Done" : "Select") {
                     withAnimation(.snappy) {
@@ -249,26 +242,9 @@ struct WorkingCardsView: View {
         }
     }
 
-    /// The top row: the Cards/Verify segment toggle on the left and the
-    /// PPSR/Tokenise/PayWay mode picker on the right, both at half height so
-    /// two controls share one row instead of stacking two full-width bars.
+    /// The top row: the PPSR/Tokenise/PayWay mode picker.
     private var compactHeaderBar: some View {
-        Group {
-            if segment == .cards {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        segmentPicker
-                        runModePicker
-                    }
-                    VStack(spacing: 5) {
-                        segmentPicker
-                        runModePicker
-                    }
-                }
-            } else {
-                segmentPicker
-            }
-        }
+        runModePicker
         .padding(.horizontal, 12)
         .padding(.top, 5)
         .padding(.bottom, 4)
@@ -406,7 +382,7 @@ struct WorkingCardsView: View {
             ContentUnavailableView(
                 "No Working Cards",
                 systemImage: "checkmark.shield",
-                description: Text("Cards that pass PPSR or BoatFacts checks will appear here. Check the Verify segment for cards waiting on PayWay.")
+                description: Text("Cards that pass PPSR, BoatFacts, or PayWay appear here, newest pass first.")
             )
         } else if visible.isEmpty {
             CardFilterEmptyState(filter: $filter)
@@ -416,9 +392,7 @@ struct WorkingCardsView: View {
                     ForEach(Array(visible.enumerated()), id: \.element.id) { pair in
                         mergedRow(line: pair.element)
                     }
-                    .onMove { offsets, destination in
-                        vm.oneTapList.move(from: offsets, to: destination, in: visible)
-                    }
+                    .onMove { _, _ in }
                 }
                 .listStyle(.insetGrouped)
                 .scrollDismissesKeyboard(.interactively)
@@ -656,7 +630,8 @@ struct WorkingCardsView: View {
 
     private func adoptPendingWorkingSegment(_ pending: WorkingSegment?) {
         guard let pending else { return }
-        withAnimation(.snappy) { segment = pending }
+        if pending == .verify { showVerifySheet = true }
+        segment = .cards
         vm.pendingWorkingSegment = nil
     }
 }

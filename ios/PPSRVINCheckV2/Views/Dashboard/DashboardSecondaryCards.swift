@@ -292,17 +292,17 @@ struct DashboardSecondaryCards: View {
                 vm.openDeadCardsList()
             } label: {
                 countTile(
-                    value: vm.deadCards.count,
+                    value: vm.consolidatedDeadCards.count,
                     label: "Dead",
                     tint: ConsoleTheme.danger,
-                    footnote: vm.deadCards.isEmpty ? "none" : "open list",
+                    footnote: vm.consolidatedDeadCards.isEmpty ? "none" : "open list",
                     icon: "xmark.octagon.fill"
                 )
             }
             .buttonStyle(PressableButtonStyle())
-            .disabled(vm.deadCards.isEmpty)
-            .accessibilityLabel("\(vm.deadCards.count) dead cards")
-            .accessibilityHint("Opens the Cards tab filtered to Dead")
+            .disabled(vm.consolidatedDeadCards.isEmpty)
+            .accessibilityLabel("\(vm.consolidatedDeadCards.count) dead cards")
+            .accessibilityHint("Opens Dead Cards from Untested Cards")
 
             if !vm.needsPayWayVerifyCards.isEmpty {
                 Button {
@@ -318,7 +318,7 @@ struct DashboardSecondaryCards: View {
                 }
                 .buttonStyle(PressableButtonStyle())
                 .accessibilityLabel("\(vm.needsPayWayVerifyCards.count) cards needing PayWay Verify")
-                .accessibilityHint("Opens the Working tab on the Verify segment")
+                .accessibilityHint("Opens Needs PayWay Verify")
             } else {
                 countTile(
                     value: vm.cards.count,

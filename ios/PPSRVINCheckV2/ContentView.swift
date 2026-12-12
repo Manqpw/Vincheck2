@@ -597,9 +597,9 @@ private struct RootTabView: View {
             // asked to change. A zero badge draws nothing, so this is the switch.
             .badge(isWideLayout ? vm.orderedQueue.count : 0)
 
-            Tab("Cards", systemImage: "creditcard.fill", value: AppTab.savedCards) {
+            Tab("Untested", systemImage: "creditcard.fill", value: AppTab.savedCards) {
                 CardDetailSplit(vm: vm, isWide: isWideLayout) {
-                    SavedCardsView(vm: vm)
+                    UntestedCardsView(vm: vm)
                 }
             }
 

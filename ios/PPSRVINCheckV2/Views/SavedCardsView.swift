@@ -261,7 +261,7 @@ struct SavedCardsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Removed cards are recoverable from Settings → Removed Cards. Test history stays with each card.")
+            Text("Cards that fail stay in Dead Cards. A passing re-run returns them to Working Cards.")
         }
         // Every check costs a paid search, so a mis-tapped selection of three hundred
         // cards asks first rather than spending the money and telling you afterwards.

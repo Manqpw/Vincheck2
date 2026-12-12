@@ -8,7 +8,7 @@ import Foundation
 /// column mode. Losing any of it is an inconvenience, not data loss, so it gets its
 /// own keys and its own silent failure behaviour rather than riding along with the
 /// cards and risking them.
-/// Which of the two lists the Working tab is showing.
+/// Which presentation the Working tab is showing.
 ///
 /// Top-level rather than nested in the view so the store can read and write it
 /// directly. It used to be a view-local enum persisted as a loose Bool, which

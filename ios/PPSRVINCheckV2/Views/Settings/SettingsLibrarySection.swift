@@ -77,8 +77,8 @@ struct SettingsLibrarySection: View {
                         Text("Remove Verified Fails")
                             .font(.body)
                         Text(vm.doubleCheckFailedWithTokenise
-                             ? "Moves certain-dead cards to Removed once ≥3 of PPSR, PayWay, BoatFacts, and Tokenise have failed them"
-                             : "Moves a certain-dead card to Removed once a fail screenshot confirms it (≥3 of 4 systems)")
+                             ? "Moves certain-dead cards into Dead Cards once ≥3 of PPSR, PayWay, BoatFacts, and Tokenise have failed them"
+                             : "Moves a certain-dead card into Dead Cards once a fail screenshot confirms it (≥3 of 4 systems)")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -115,12 +115,12 @@ struct SettingsLibrarySection: View {
                     Image(systemName: "arrow.uturn.backward.circle.fill")
                         .foregroundStyle(.teal)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Removed Cards")
+                        Text("Dead Cards")
                             .font(.body)
                             .foregroundStyle(.primary)
-                        Text(vm.removedCards.isEmpty
-                             ? "Nothing removed"
-                             : "\(vm.removedCards.count) card\(vm.removedCards.count == 1 ? "" : "s") you can put back")
+                        Text(vm.consolidatedDeadCards.isEmpty
+                             ? "No dead cards"
+                             : "\(vm.consolidatedDeadCards.count) card\(vm.consolidatedDeadCards.count == 1 ? "" : "s") — re-run a test to return a pass to Working Cards")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -151,7 +151,7 @@ struct SettingsLibrarySection: View {
         } header: {
             Text("Import And Cleanup")
         } footer: {
-            Text("All on by default. Expired cards are always left out of imports and moved to Removed on launch — a paid search on them has a known answer. With Remove Verified Fails on, only certain-dead cards move to Removed: at least 3 of PPSR, PayWay, BoatFacts, and Tokenise must have failed the card (screenshot evidence still required when double-check is off). Turn it off to keep dead cards in your Dead list. Working cards are never touched, and everything in Removed can be restored.")
+            Text("All on by default. Expired cards are always left out of imports and moved into Dead Cards on launch — a paid search on them has a known answer. With Remove Verified Fails on, only certain-dead cards move into Dead Cards: at least 3 of PPSR, PayWay, BoatFacts, and Tokenise must have failed the card (screenshot evidence still required when double-check is off). Turn it off to keep dead cards in Dead Cards without taking them out of the library. Working cards are never touched. A passing re-run from Dead Cards returns the card to Working Cards.")
         }
     }
     private var duplicatesSection: some View {
