@@ -97,7 +97,17 @@ final class TestCard: Identifiable {
     private(set) var addedAt: Date
     /// What PPSR says about this card, and nothing else. Written only by the
     /// PPSR paths on this type and by `beginBusy`/`endBusy` for the spinner.
-    var status: CardStatus
+    var status: CardStatus {
+        didSet {
+            if status != .testing {
+                holdsDeadRetestPlace = false
+            }
+        }
+    }
+
+    /// True while a Dead Cards re-run is in flight, so the row stays on that list.
+    /// Cleared as soon as the card leaves `.testing`.
+    var holdsDeadRetestPlace: Bool = false
     var testResults: [CardTestResult]
     /// What the lookup knows about this card's range.
     ///

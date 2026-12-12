@@ -2224,23 +2224,31 @@ final class AutomationViewModel {
         }
     }
 
-    /// Cards currently being re-run from Dead Cards, kept on that list until the result lands.
-    var deadRetestIDs: Set<String> = []
-
     func noteDeadRetest(_ card: TestCard) {
-        deadRetestIDs.insert(card.id)
+        card.holdsDeadRetestPlace = true
     }
 
     /// Live cards that failed and have not passed since. Newest test first.
+    /// Needs PayWay Verify cards stay off this list so the $20 settle path remains the way they leave it.
     /// A re-run stays here while it is still testing, so the row does not jump away mid-check.
     var deadCards: [TestCard] {
         cards
             .filter { card in
+                guard !card.needsPayWayVerify else { return false }
                 if card.status == .dead { return true }
                 guard card.status == .testing else { return false }
-                return card.busyRestoreStatus == .dead || deadRetestIDs.contains(card.id)
+                return card.holdsDeadRetestPlace || card.busyRestoreStatus == .dead
             }
             .sorted { $0.lastActivityAt > $1.lastActivityAt }
+    }
+
+    /// Cards still waiting on the $20 PayWay Verify payment. They are neither untested nor dead.
+    var untestedListCards: [TestCard] {
+        let workingIDs = Set(workingCards.map(\.id))
+        let deadIDs = Set(deadCards.map(\.id))
+        return cards
+            .filter { !workingIDs.contains($0.id) && !deadIDs.contains($0.id) && !$0.needsPayWayVerify }
+            .sorted { $0.addedAt > $1.addedAt }
     }
 
     /// The one Dead Cards list: live dead cards plus cards that left the

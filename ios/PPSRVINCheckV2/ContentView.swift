@@ -602,10 +602,7 @@ private struct RootTabView: View {
                     UntestedCardsView(vm: vm)
                 }
             }
-            .badge(isWideLayout ? vm.cards.filter { card in
-                !vm.workingCards.contains(where: { $0.id == card.id })
-                    && !vm.deadCards.contains(where: { $0.id == card.id })
-            }.count : 0)
+            .badge(isWideLayout ? vm.untestedListCards.count : 0)
 
             Tab("Working", systemImage: "checkmark.shield.fill", value: AppTab.workingCards) {
                 CardDetailSplit(vm: vm, isWide: isWideLayout) {

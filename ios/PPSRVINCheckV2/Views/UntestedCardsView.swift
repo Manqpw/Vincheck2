@@ -13,11 +13,7 @@ struct UntestedCardsView: View {
     @State private var showDeleteConfirmation = false
 
     private var untested: [TestCard] {
-        let workingIDs = Set(vm.workingCards.map(\.id))
-        let deadIDs = Set(vm.deadCards.map(\.id))
-        return vm.cards
-            .filter { !workingIDs.contains($0.id) && !deadIDs.contains($0.id) }
-            .sorted { $0.addedAt > $1.addedAt }
+        vm.untestedListCards
     }
 
     var body: some View {
